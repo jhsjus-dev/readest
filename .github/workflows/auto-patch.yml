@@ -1,0 +1,34 @@
+﻿name: Auto Patch and Build
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout upstream
+        uses: actions/checkout@v4
+        with:
+          repository: readest/readest
+          ref: main
+
+      - name: Checkout my patches
+        uses: actions/checkout@v4
+        with:
+          path: my-patches
+
+      - name: Apply patches
+        run: |
+          for p in my-patches/patches/*.patch; do
+            echo "Applying $p"
+            git apply "$p" || (echo "Patch failed: $p" && exit 1)
+          done
+
+      - name: Build and push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker build -t ghcr.io/jhsjus-dev/readest:latest-custom .
+          docker push ghcr.io/jhsjus-dev/readest:latest-custom
