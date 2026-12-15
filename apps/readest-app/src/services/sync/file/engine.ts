@@ -1034,6 +1034,13 @@ export class FileSyncEngine {
           );
           if (!fileEntry) {
             emptyDirs.add(hash);
+
+            // Keep indexed metadata-only books on the cloud shelf even when
+            // the immutable EPUB/PDF is not stored remotely.
+            const existing = allBooksMap.get(hash);
+            if (existing) {
+              remoteBooksToAdd.push(existing);
+            }
             continue;
           }
           emptyDirs.delete(hash);
@@ -1122,14 +1129,19 @@ export class FileSyncEngine {
               console.warn('file sync: config download failed', rb.hash, e);
             }
 
-            rb.uploadedAt = rb.uploadedAt ?? Date.now();
+            const hasRemoteFile =
+              confirmedNonEmptyDirs.has(rb.hash) || uploadedHashes.has(rb.hash);
+            if (hasRemoteFile) {
+              rb.uploadedAt = rb.uploadedAt ?? Date.now();
+              uploadedHashes.add(rb.hash);
+            } else {
+              // Metadata-only cloud-shelf row: no remote EPUB/PDF exists.
+              rb.uploadedAt = null;
+            }
             rb.downloadedAt = null;
             await this.store.addBookToLibrary(rb);
             result.booksAdded += 1;
             syncedHashes.add(rb.hash);
-            // Discovery confirmed the immutable file exists remotely. Record
-            // it so future incremental passes do not HEAD-probe or re-discover it.
-            uploadedHashes.add(rb.hash);
           } catch (e) {
             noteAbort(e);
             result.failures += 1;
