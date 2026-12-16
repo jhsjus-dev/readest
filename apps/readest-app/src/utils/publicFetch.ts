@@ -1,4 +1,4 @@
-import type { LookupAddress, LookupAllOptions } from 'node:dns';
+﻿import type { LookupAddress, LookupAllOptions } from 'node:dns';
 import type { Agent as HttpAgent } from 'node:http';
 import type { Agent as HttpsAgent } from 'node:https';
 import type { LookupFunction } from 'node:net';
@@ -151,5 +151,6 @@ export async function publicFetch(url: string, init: PublicFetchInit): Promise<R
   publicLookup ??= createPublicLookup((name, options, callback) =>
     dns.lookup(name, options, callback),
   );
-  return fetchWithLookup(url, requestInit, allowPrivate ? dns.lookup : publicLookup);
+  if (allowPrivate) return fetch(url, { ...requestInit, redirect: 'manual' }); return fetchWithLookup(url, requestInit, publicLookup);
 }
+
