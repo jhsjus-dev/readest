@@ -37,6 +37,17 @@ export const getRuntimeConfig = () =>
     ? undefined
     : (window.__READEST_RUNTIME_CONFIG ?? getSavedRuntimeConfig());
 
+/**
+ * Whether this deployment is self-hosted. Read from the runtime config in the
+ * browser and straight from the environment on the server, where the
+ * window-injected config does not exist.
+ */
+export const isSelfHosted = (): boolean =>
+  getRuntimeConfig()?.selfHosted === true ||
+  // `??` would stop at an empty string, so an explicitly blank SELF_HOSTED
+  // would mask NEXT_PUBLIC_SELF_HOSTED. `||` falls through on empty too.
+  (process.env['SELF_HOSTED'] || process.env['NEXT_PUBLIC_SELF_HOSTED']) === 'true';
+
 export const getServerRuntimeConfig = (): ReadestRuntimeConfig => ({
   // Browser runtime config should prefer a public Supabase URL when provided.
   // SUPABASE_URL remains as a backward-compatible fallback for non-split setups.

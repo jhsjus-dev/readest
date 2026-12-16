@@ -2,6 +2,7 @@ import { READEST_OPDS_USER_AGENT } from '@/services/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { deserializeCustomHeaders } from '@/utils/customHeaders';
 import { isBlockedHost } from '@/utils/network';
+import { isSelfHosted } from '@/services/runtimeConfig';
 import { publicFetch } from '@/utils/publicFetch';
 
 // Cap redirect hops so the SSRF host check below can re-run on every one.
@@ -10,6 +11,7 @@ const MAX_REDIRECTS = 5;
 // Keep this server-only setting at request time so prebuilt Docker images can
 // opt specific catalogs into private-network access. Re-check every redirect.
 const isPrivateHostAllowed = (hostname: string) => {
+  if (isSelfHosted()) return true;
   if (process.env.NODE_ENV === 'development') return true;
   const normalize = (host: string) => {
     const value = host.trim().toLowerCase().replace(/\.+$/, '');

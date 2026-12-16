@@ -12,6 +12,8 @@ export type PublicFetchInit = {
   signal?: AbortSignal;
   /** Give up when the socket sees no traffic for this long. */
   idleTimeoutMs?: number;
+  /** Allow loopback/private targets for self-hosted deployments. */
+  allowPrivate?: boolean;
 };
 
 // Matches undici's default headers/body timeouts, which the platform fetch
@@ -141,12 +143,13 @@ const isNodeServer = () =>
  * callers re-validate each hop.
  */
 export async function publicFetch(url: string, init: PublicFetchInit): Promise<Response> {
-  if (!isNodeServer()) return fetch(url, { ...init, redirect: 'manual' });
+  const { allowPrivate, ...requestInit } = init;
+  if (!isNodeServer()) return fetch(url, { ...requestInit, redirect: 'manual' });
   const { hostname } = new URL(url);
-  if (isBlockedHost(hostname)) throw blockedError(`${hostname} is`);
+  if (!allowPrivate && isBlockedHost(hostname)) throw blockedError(`${hostname} is`);
   const { default: dns } = await import('node:dns');
   publicLookup ??= createPublicLookup((name, options, callback) =>
     dns.lookup(name, options, callback),
   );
-  return fetchWithLookup(url, init, publicLookup);
+  return fetchWithLookup(url, requestInit, allowPrivate ? dns.lookup : publicLookup);
 }

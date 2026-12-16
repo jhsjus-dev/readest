@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { corsAllMethods, runMiddleware } from '@/utils/cors';
 import { isLanAddress } from '@/utils/network';
+import { isSelfHosted } from '@/services/runtimeConfig';
 import { publicFetch } from '@/utils/publicFetch';
 import type { BookOrbitProxyPayload } from '@/types/bookorbit';
 
@@ -49,7 +50,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: 'Invalid serverUrl' });
   }
 
-  if (isLanAddress(serverUrl)) {
+  const allowPrivate = isSelfHosted();
+  if (!allowPrivate && isLanAddress(serverUrl)) {
     return res
       .status(400)
       .json({ error: 'Requests to private/internal addresses are not allowed' });
@@ -66,6 +68,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         'Content-Type': 'application/json',
       },
       body: clientBody ? JSON.stringify(clientBody) : null,
+      allowPrivate,
     });
     // Never follow redirects: a public server answering 3xx could steer the
     // proxy onto a private address that the isLanAddress gate above already

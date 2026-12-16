@@ -9,7 +9,9 @@ import {
 } from '@/services/constants';
 import { isWebAppPlatform } from '@/services/environment';
 import { getDailyUsage } from '@/services/translators/dailyUsage';
-import { getRuntimeConfig } from '@/services/runtimeConfig';
+import { getRuntimeConfig, isSelfHosted } from '@/services/runtimeConfig';
+
+export { isSelfHosted };
 
 interface Token {
   plan: UserPlan;
@@ -178,19 +180,6 @@ export const getCustomizationPurchased = (token: string): boolean => {
  * only wanted more space.
  */
 export const PREMIUM_PLANS: readonly UserPlan[] = ['plus', 'pro'];
-
-/**
- * Self-hosted deployments unlock every premium feature, signed in or not.
- * There is no store to buy from, and the operator already runs the
- * infrastructure the paywall exists to fund. Read from the runtime config in
- * the browser, and straight from the environment on the server where the
- * window-injected config does not exist.
- */
-export const isSelfHosted = (): boolean =>
-  getRuntimeConfig()?.selfHosted === true ||
-  // `??` would stop at an empty string, so an explicitly blank SELF_HOSTED
-  // would mask NEXT_PUBLIC_SELF_HOSTED. `||` falls through on empty too.
-  (process.env['SELF_HOSTED'] || process.env['NEXT_PUBLIC_SELF_HOSTED']) === 'true';
 
 /**
  * The single gate for premium features: a self-hosted deployment, a paid

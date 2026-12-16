@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { corsAllMethods, runMiddleware } from '@/utils/cors';
 import { validateUserAndToken } from '@/utils/access';
 import { isBlockedHost } from '@/utils/network';
+import { isSelfHosted } from '@/services/runtimeConfig';
 import { publicFetch } from '@/utils/publicFetch';
 
 const FETCH_TIMEOUT_MS = 10_000;
@@ -36,7 +37,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     return res.status(400).json({ error: 'Only http(s) URLs are supported' });
   }
-  if (isBlockedHost(parsed.hostname)) {
+  const allowPrivate = isSelfHosted();
+  if (!allowPrivate && isBlockedHost(parsed.hostname)) {
     return res.status(400).json({ error: 'This URL is not allowed' });
   }
 
@@ -49,12 +51,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     let upstream: Response | null = null;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const hopHost = new URL(currentUrl).hostname;
-      if (isBlockedHost(hopHost)) {
+      if (!allowPrivate && isBlockedHost(hopHost)) {
         return res.status(400).json({ error: 'This URL is not allowed' });
       }
       const response = await publicFetch(currentUrl, {
         signal: controller.signal,
         headers: { 'User-Agent': 'ReadestBot/1.0 (+https://readest.com)' },
+        allowPrivate,
       });
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');

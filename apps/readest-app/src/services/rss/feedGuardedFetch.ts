@@ -1,5 +1,6 @@
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import { isBlockedHost } from '@/utils/network';
+import { isSelfHosted } from '@/services/runtimeConfig';
 import { getProxiedURL, needsProxy } from '@/app/opds/utils/opdsReq';
 import { isTauriAppPlatform } from '@/services/environment';
 
@@ -15,7 +16,7 @@ export function assertFetchAllowed(url: string): void {
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:')
     throw new Error(`Blocked scheme: ${u.protocol}`);
-  if (isBlockedHost(u.hostname)) throw new Error(`Blocked host: ${u.hostname}`);
+  if (!isSelfHosted() && isBlockedHost(u.hostname)) throw new Error(`Blocked host: ${u.hostname}`);
 }
 
 export async function guardedFetchText(url: string): Promise<string> {

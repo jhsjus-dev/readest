@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { corsAllMethods, runMiddleware } from '@/utils/cors';
 import { isLanAddress } from '@/utils/network';
+import { isSelfHosted } from '@/services/runtimeConfig';
 import { publicFetch } from '@/utils/publicFetch';
 import { KoSyncProxyPayload } from '@/types/kosync';
 
@@ -52,7 +53,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const target = new URL(baseUrl.origin);
   target.pathname = `${baseUrl.pathname.replace(/\/+$/, '')}${endpoint}`;
   let targetUrl = target.href;
-  if (isLanAddress(targetUrl)) {
+  const allowPrivate = isSelfHosted();
+  if (!allowPrivate && isLanAddress(targetUrl)) {
     return res
       .status(400)
       .json({ error: 'Requests to private/internal addresses are not allowed' });
@@ -71,6 +73,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           'Content-Type': 'application/json',
         },
         body,
+        allowPrivate,
       });
       const location = response.headers.get('location');
       if (![301, 302, 303, 307, 308].includes(response.status) || !location) break;
@@ -84,7 +87,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       await response.body?.cancel();
       if (
         hop >= 5 ||
-        isLanAddress(next.href) ||
+        (!allowPrivate && isLanAddress(next.href)) ||
         next.username ||
         next.password ||
         (next.origin !== current.origin && !httpsUpgrade)
