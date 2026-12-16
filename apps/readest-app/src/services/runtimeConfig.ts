@@ -1,4 +1,4 @@
-﻿export interface ReadestRuntimeConfig {
+export interface ReadestRuntimeConfig {
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   apiBaseUrl?: string;
@@ -46,7 +46,7 @@ export const isSelfHosted = (): boolean =>
   getRuntimeConfig()?.selfHosted === true ||
   // `??` would stop at an empty string, so an explicitly blank SELF_HOSTED
   // would mask NEXT_PUBLIC_SELF_HOSTED. `||` falls through on empty too.
-  (process.env.SELF_HOSTED || process.env.NEXT_PUBLIC_SELF_HOSTED) === 'true';
+  (process.env['SELF_HOSTED'] || process.env['NEXT_PUBLIC_SELF_HOSTED']) === 'true';
 
 export const getServerRuntimeConfig = (): ReadestRuntimeConfig => ({
   // Browser runtime config should prefer a public Supabase URL when provided.
@@ -68,7 +68,7 @@ export const getServerRuntimeConfig = (): ReadestRuntimeConfig => ({
   // to buy from, and the operator already runs the infrastructure the paywall
   // funds.
   selfHosted:
-    (process.env.SELF_HOSTED || process.env.NEXT_PUBLIC_SELF_HOSTED) === 'true' || undefined,
+    (process.env['SELF_HOSTED'] || process.env['NEXT_PUBLIC_SELF_HOSTED']) === 'true' || undefined,
   storageFixedQuota: (() => {
     const raw =
       process.env['STORAGE_FIXED_QUOTA'] ?? process.env['NEXT_PUBLIC_STORAGE_FIXED_QUOTA'];
