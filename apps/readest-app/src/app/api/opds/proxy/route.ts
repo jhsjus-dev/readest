@@ -1,4 +1,4 @@
-import { READEST_OPDS_USER_AGENT } from '@/services/constants';
+﻿import { READEST_OPDS_USER_AGENT } from '@/services/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { deserializeCustomHeaders } from '@/utils/customHeaders';
 import { isBlockedHost } from '@/utils/network';
@@ -74,11 +74,20 @@ const sanitizeXmlBuffer = (buf: ArrayBuffer): ArrayBuffer => {
   return outBytes.buffer;
 };
 
+
+const applyOriginMap = (url: string): string => {
+  const raw = process.env['READEST_OPDS_ORIGIN_MAP'] || process.env['READEST_BOOKORBIT_ORIGIN_MAP'] || '';
+  for (const pair of raw.split(',')) {
+    const [from, to] = pair.split('=').map((s) => s?.trim());
+    if (from && to && url.startsWith(from)) return to + url.slice(from.length);
+  }
+  return url;
+};
 async function fetchFollowingRedirects(
   startUrl: string,
   init: { method: 'GET' | 'HEAD'; headers: Headers; signal: AbortSignal },
 ): Promise<Response> {
-  let currentUrl = startUrl;
+  let currentUrl = applyOriginMap(startUrl);
   let headers = new Headers(init.headers);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const parsed = new URL(currentUrl);
@@ -419,3 +428,4 @@ export async function OPTIONS(_: NextRequest) {
     },
   });
 }
+
